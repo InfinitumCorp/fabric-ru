@@ -3,3 +3,5 @@ server/.env
 server/data/
 server/pgdata/
 *.dump
+node_modules/
+package-lock.json
