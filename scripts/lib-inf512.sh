@@ -45,6 +45,16 @@ inf512_engine() {
 
 # inf512_cli <subcommand> [args...] ; reads stdin, writes stdout.
 inf512_cli() {
+  # Keep a private copy of stdin: the engine probe runs in $( ), which would otherwise consume it.
+  local _in; _in=$(mktemp)
+  cat > "$_in"
+  _inf512_cli_in "$_in" "$@"
+  local _rc=$?
+  rm -f "$_in"
+  return $_rc
+}
+_inf512_cli_in() {
+  local in=$1; shift
   local engine
   engine=$(inf512_engine) || {
     echo "inf512: FATAL: no usable engine (need host node >= 22.6 or running docker)" >&2
@@ -53,7 +63,7 @@ inf512_cli() {
   case "$engine" in
     node-host)
       # --no-deprecation silences the module.register notice; real errors stay visible.
-      node --no-deprecation --experimental-strip-types "$INF512_CLI" "$@"
+      node --no-deprecation --experimental-strip-types "$INF512_CLI" "$@" < "$in"
       ;;
     node-docker)
       # Repo root (two levels above scripts/) mounted at /w inside the container.

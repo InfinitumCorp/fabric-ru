@@ -11,6 +11,9 @@
 #   7. no-key behaviour: sealing fails loudly, nothing is written
 # Exits non-zero if any test fails.
 set -uo pipefail
+# Pin the engine: inf512_engine runs a node probe inside $( ), and on this WSL box that probe swallows the
+# stdin of the command it is preparing. Pinning skips the probe.
+export INF512_ENGINE=${INF512_ENGINE:-node-host}
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT" || exit 1
