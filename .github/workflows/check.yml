@@ -16,9 +16,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck -S warning scripts/*.sh
+        run: shellcheck -S warning scripts/*.sh tests/*.sh
       - name: compose file is valid
         run: POSTGRES_PASSWORD=ci docker compose -f server/docker-compose.yml config --quiet
+  inf512:
+    # At-rest encryption suite: frozen-vector KATs, round-trips through both CLIs,
+    # tamper/wrong-key/wrong-info, migration, node.ts vs web.ts parity.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: bash syntax
+        run: for f in scripts/*.sh tests/*.sh; do bash -n "$f"; done
+      - name: vendoring notes present
+        run: |
+          test -f third_party/UPSTREAM.md
+          test -f third_party/inf512-v1/vectors/inf512-v1.json
+          test -f third_party/inf512-v1/src/index.ts
+          grep -q "6d7b7751354059ee594cf3635e9cdf07780da371" third_party/UPSTREAM.md
+      - name: inf512 test suite
+        run: bash tests/inf512-test.sh
   live:
     # Checks the live server from GitHub's network (outside Russia). Manual only.
     if: github.event_name == 'workflow_dispatch'

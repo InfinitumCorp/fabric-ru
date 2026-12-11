@@ -7,6 +7,10 @@ SERVER_NAME=ru.infinitumfabric.app
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=${FABRIC_DIR:-/opt/fabric}
 
+if ! command -v openssl >/dev/null; then
+  DEBIAN_FRONTEND=noninteractive apt-get -qq update >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get -qq install -y openssl >/dev/null
+fi
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
   DEBIAN_FRONTEND=noninteractive apt-get -qq update >/dev/null
   DEBIAN_FRONTEND=noninteractive apt-get -qq install -y docker.io docker-compose-v2 >/dev/null
@@ -17,7 +21,11 @@ install -d -m 0755 "$DIR"
 install -m 0644 "$HERE/server/docker-compose.yml" "$DIR/docker-compose.yml"
 if [ ! -f "$DIR/.env" ]; then
   install -m 0600 /dev/null "$DIR/.env"
-  echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > "$DIR/.env"
+fi
+# inf512-v1 master key for at-rest encryption (backups): 64 random bytes hex, generated once.
+# Lives in the same mode-0600 file as POSTGRES_PASSWORD. Never printed, never committed.
+if ! grep -q '^INF512_MASTER_KEY=' "$DIR/.env"; then
+  echo "INF512_MASTER_KEY=$(openssl rand -hex 64 | tr -d '\n')" >> "$DIR/.env"
 fi
 cd "$DIR"
 
